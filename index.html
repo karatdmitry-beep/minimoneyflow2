@@ -471,6 +471,9 @@ details.hist details.mgrp{margin-left:0}
 .tpbox.pp{max-height:80vh;display:flex;flex-direction:column}
 .tpbox.pp .pplist{overflow-y:auto;flex:1;min-height:120px;margin:8px 0 0;-webkit-overflow-scrolling:touch}
 .addpos{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+.rmk{border:1.5px solid #ff9500;margin-bottom:6px}.rmk .fr:first-child span{color:#c76a00;font-weight:600}
+.tgl{width:51px;height:31px;border-radius:999px;border:0;background:#e5e5ea;position:relative;flex:none;min-height:0;padding:0;transition:background .2s}.tgl::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}.tgl.on{background:#34c759}.tgl.on::after{transform:translateX(20px)}
+.chip.c-rmk{background:#fff2e0;color:#c76a00}
 </style>
 </head>
 <body>
@@ -570,7 +573,7 @@ function chip(c,x){
   return`<span class="chip c-paid">Оплачено</span>`;
 }
 function caseRow(c,x,showDoc=true){
-  const dc=docColor(c.doc);return`<button class="it ${dc?'dcl':''}" style="${dc?'--dc:'+dc:''}" data-a="open" data-v="case" data-id="${c.id}"><div class="mn"><div class="t1">№${c.no} · ${esc(caseMain(c))}</div><div class="t2">${showDoc?esc(docName(c.doc))+' · ':''}${c.pat?esc(orderShort(c)||itemsText(c)):dd(c.date)}</div></div><div class="r"><div class="am">${fmt(x.total)}</div>${chip(c,x)}</div></button>`;
+  const dc=docColor(c.doc);return`<button class="it ${dc?'dcl':''}" style="${dc?'--dc:'+dc:''}" data-a="open" data-v="case" data-id="${c.id}"><div class="mn"><div class="t1">№${c.no} · ${esc(caseMain(c))}${c.remake?' <span class="chip c-rmk">↻</span>':''}</div><div class="t2">${showDoc?esc(docName(c.doc))+' · ':''}${c.pat?esc(orderShort(c)||itemsText(c)):dd(c.date)}</div></div><div class="r"><div class="am">${fmt(x.total)}</div>${chip(c,x)}</div></button>`;
 }
 
 const MG=['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
@@ -586,7 +589,7 @@ function dueInfo(c){
 function workRow(c,x,showDoc=true){
   const di=dueInfo(c);const techs=[...new Set(c.items.filter(i=>i.tech).map(i=>techName(i.tech)))];
   const dc=docColor(c.doc);return`<button class="it wk ${dc?'dcl':''}" style="${dc?'--dc:'+dc:''}" data-a="open" data-v="case" data-id="${c.id}"><div class="mn">
-  <div class="t1">№${c.no} · ${esc(caseMain(c))}</div>
+  <div class="t1">№${c.no} · ${esc(caseMain(c))}${c.remake?' <span class="chip c-rmk">↻</span>':''}</div>
   ${c.pat?`<div class="t2">${esc(orderShort(c)||itemsText(c))}</div>`:''}
   <div class="t2">${showDoc?esc(docName(c.doc))+' · ':''}прийнято ${dd(c.date).slice(0,5)}${techs.length?' · '+esc(techs.join(', ')):''}</div>
   <div style="margin-top:6px"><span class="chip ${di.cls}">${di.t}</span></div></div>
@@ -965,6 +968,9 @@ function vCase(id){
   return`${top('',`<button class="lnk" data-a="editcase" data-id="${id}">Змінити</button>`)}
   <div class="mu sm">${docColor(c.doc)?`<i class="ddot" style="background:${docColor(c.doc)}"></i>`:''}№${c.no} · <button class="lnk" style="min-height:0;padding:0;font-size:15px" data-a="open" data-v="doc" data-id="${c.doc}">${esc(docName(c.doc))}</button></div>
   <h1>${esc(caseMain(c))}</h1>
+  ${(()=>{const o=c.remake&&byId(D.cases,c.remake.of);const rs=D.cases.filter(z=>z.remake&&z.remake.of===c.id);
+    return (c.remake?`<div class="card sm rmk" style="margin-top:0">↻ Переробка${o?` <button class="lnk" style="min-height:0;padding:0" data-a="open" data-v="case" data-id="${o.id}">кейса №${o.no}</button>`:''}${c.remake.why?' · '+esc(c.remake.why):''}</div>`:'')
+     +(rs.length?`<div class="card sm" style="margin-top:0">Переробки: ${rs.map(z=>`<button class="lnk" style="min-height:0;padding:0" data-a="open" data-v="case" data-id="${z.id}">№${z.no}</button>`).join(', ')}</div>`:'')})()}
   ${c.order&&Object.keys(c.order.teeth||{}).length?`<div class="card tcard" style="margin-top:0">${toothChart(c.order.teeth,true,c.order.tmat,c.order.abut,c.order.plat,c.order.links)}<div class="tleg">${TT.filter(t=>Object.values(c.order.teeth).includes(t.k)).map(t=>`<span><i style="background:${t.c}"></i>${esc(t.l)}: ${t.jaw?[...new Set(Object.entries(c.order.teeth).filter(([,x])=>x===t.k).map(([n])=>+n<30?'верхня':'нижня'))].join(', '):Object.entries(c.order.teeth).filter(([,x])=>x===t.k).map(([n])=>n).join(', ')}</span>`).join('')}</div>${Object.keys(c.order.abut||{}).length?`<div class="tleg">${ABM.filter(([m])=>Object.values(c.order.abut).includes(m)).map(([m])=>`<span><i style="background:#5856d6"></i>Абатмент ${m}: ${Object.keys(c.order.abut).filter(n=>c.order.abut[n]===m).join(', ')}</span>`).join('')}</div>`:''}${c.order.mat||c.order.shade?`<div class="sm" style="margin-top:8px">${[c.order.mat,c.order.shade?'колір '+c.order.shade:''].filter(Boolean).join(' · ')}</div>`:''}</div>`:''}
   <div style="margin:-6px 0 12px">${chip(c,x)}${c.sint?` <button class="chip c-paid" style="border:0" data-a="unsint" data-id="${c.id}">Спечено ${dd(c.sint).slice(0,5)} ✕</button>`:!c.done&&zrInfo(c).u?` <span class="chip c-part">Чекає спікання · ${zrInfo(c).u} од.</span>`:''}</div>
   <div class="acts" style="grid-template-columns:repeat(auto-fit,minmax(90px,1fr))">${!c.done?`<button class="btn pri" data-a="markdone" data-id="${id}">Здано</button>`:''}${x.rem>0.005||!c.done?`<button class="btn inb" data-a="paycase" data-id="${id}">Оплата</button>`:''}<button class="btn outb" data-a="expcase" data-id="${id}">Списання</button></div>
@@ -979,7 +985,8 @@ function vCase(id){
   ${c.tw&&Object.keys(c.tw).length?`<div class="list">${Object.keys(c.tw).filter(id=>byId(D.techs,id)).map(id=>`<button class="it" data-a="open" data-v="tech" data-id="${id}"><div class="mn"><div class="t1">${esc(techName(id))}</div><div class="t2">${esc(c.tw[id].join(', ')||'операції не вибрані')} · ${caseUnits(c)} од.</div></div><div class="am">${fmt(stageAmt(c,id))}</div><span class="chev">›</span></button>`).join('')}</div>`:''}
   ${c.note?`<div class="card sm" style="white-space:pre-wrap">${esc(c.note)}</div>`:''}
   ${ops.length?`<div class="sec">Оплати й списання</div><div class="list" style="margin-top:0">${ops.map(opRow).join('')}</div>`:''}
-  <div class="list" style="margin-top:20px"><button class="it" data-a="delcase" data-id="${id}"><div class="mn"><div class="t1" style="color:var(--out)">Видалити кейс</div></div></button></div>`;
+  <div class="list" style="margin-top:20px"><button class="it" data-a="remake" data-id="${id}"><div class="mn"><div class="t1" style="color:#c76a00">↻ Переробка</div><div class="t2">Новий кейс з тим самим заказ-нарядом, без оплати</div></div></button></div>
+  <div class="list"><button class="it" data-a="delcase" data-id="${id}"><div class="mn"><div class="t1" style="color:var(--out)">Видалити кейс</div></div></button></div>`;
 }
 
 /* ---------- Лікарі ---------- */
@@ -1099,7 +1106,7 @@ function vBackup(){
 }
 
 /* ---------- аркуш (форма) ---------- */
-const DK=['doc','pat','due','date','items','order','note','tw','isDone','amount','name','price','cur','sp','tp','extras','cat','type','tech','case','textra','tcases','v','rEur','rCur','phone','color','txt'];
+const DK=['rwhy','rfree','doc','pat','due','date','items','order','note','tw','isDone','amount','name','price','cur','sp','tp','extras','cat','type','tech','case','textra','tcases','v','rEur','rCur','phone','color','txt'];
 const fsnap=()=>F?JSON.stringify(DK.map(k=>F[k]??null)):'';let F0='';
 async function tryClose(){if(F&&F0&&fsnap()!==F0&&!await ask('Закрити без збереження? Зміни буде втрачено.','Закрити',true))return false;closeSheet();return true}
 function openSheet(html){$('#sh').innerHTML=html;if(F)dueSync();F0=fsnap();$('#ov').hidden=false;document.body.classList.add('lock');$('#sh').scrollTop=0}
@@ -1149,7 +1156,7 @@ function drawOp(){
         const others=[...D.cases].filter(c=>!used.has(c.id)).sort((a,b)=>b.no-a.no).slice(0,150);
         extraTech=`<div class="row" style="margin:16px 4px 6px"><div class="q" style="margin:0">За які кейси</div>${tc.length?`<button class="lnk" style="flex:none;min-height:0;padding:0" data-a="tcall">${allOn?'Зняти всі':'Обрати всі'}</button>`:''}</div>
         <div class="list">${tc.map(x=>{const on=F.tcases.includes(x.c.id);return`<button class="it chk ${on?'on':''}" data-a="tcase" data-v="${x.c.id}"><i class="box"></i><div class="mn"><div class="t1">№${x.c.no} · ${esc(caseMain(x.c))}</div><div class="t2">${esc(docName(x.c.doc))} · ${x.open?'в роботі':'здано '+dd(x.c.done).slice(0,5)}</div></div><div class="am">${fmt(x.amt)}</div></button>`}).join('')}
-        ${F.textra.map((x,k)=>{const c=byId(D.cases,x.case);return c?`<div class="it chk on"><i class="box"></i><div class="mn"><div class="t1">№${c.no} · ${esc(caseMain(c))}</div><div class="t2">${esc(docName(c.doc))}</div></div><input class="tamt" data-tx="${k}" inputmode="decimal" value="${esc(String(x.amt||'').replace('.',','))}" placeholder="₴"><button class="x" data-a="txdel" data-i="${k}" aria-label="Прибрати">✕</button></div>`:''}).join('')}
+        ${F.textra.map((x,k)=>{const c=byId(D.cases,x.case);return c?`<div class="it chk on"><i class="box"></i><div class="mn"><div class="t1">№${c.no} · ${esc(caseMain(c))}${c.remake?' <span class="chip c-rmk">↻</span>':''}</div><div class="t2">${esc(docName(c.doc))}</div></div><input class="tamt" data-tx="${k}" inputmode="decimal" value="${esc(String(x.amt||'').replace('.',','))}" placeholder="₴"><button class="x" data-a="txdel" data-i="${k}" aria-label="Прибрати">✕</button></div>`:''}).join('')}
         ${others.length?`<div class="fr"><span style="color:var(--pr)">+ Інший кейс</span><select data-f="txadd" data-r="1"><option value="">Обрати</option>${opts(others.map(c=>[c.id,'№'+c.no+' '+caseMain(c)+' · '+docName(c.doc)]),'')}</select></div>`:''}</div>
         <p class="xs mu" style="margin:6px 16px 0">Сума рахується автоматично з обраних кейсів. Для іншого кейсу введи суму техніку — він буде записаний у цей кейс.</p>`;}
     }
@@ -1221,7 +1228,7 @@ function rebuildTT(){const all=[...TTB,...(D.ctypes||[]).map(c=>({...c,kw:[c.l.t
   all.sort((a,b)=>{const ia=ord.indexOf(a.k),ib=ord.indexOf(b.k);return(ia<0?999:ia)-(ib<0?999:ib)});
   TT.length=0;TT.push(...all);Object.keys(TTm).forEach(k=>delete TTm[k]);all.forEach(t=>TTm[t.k]=t)}
 rebuildTT();
-const MATS=[['Цирконій',['циркон']],['E.max',['e.max','emax','е.max','емакс','e max']],['Метал-кераміка',['метал','мк ','м/к']],['PMMA',['pmma','пмма']],['PEEK',['peek','пік ','півк']]];
+const MATS0=[['Цирконій',['циркон']],['E.max',['e.max','emax','е.max','емакс','e max']],['Метал-кераміка',['метал','мк ','м/к']],['PMMA',['pmma','пмма']],['PEEK',['peek','пік ','півк']]];
 const SHADES=['A1','A2','A3','A3.5','A4','B1','B2','B3','B4','C1','C2','C3','C4','D2','D3','D4','BL1','BL2','BL3','BL4'];
 const UPT=[18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28],LOT=[48,47,46,45,44,43,42,41,31,32,33,34,35,36,37,38];
 function findWork(type,mat,plat){
@@ -1233,13 +1240,17 @@ function findWork(type,mat,plat){
   if(plat){const pk=(PLAT.find(p=>p[0]===plat)||[0,[]])[1];const pf=a=>{const f=a.filter(x=>pk.some(k=>x.n.includes(k)));return f.length?f:a.filter(x=>!PLAT.some(p=>p[1].some(k=>x.n.includes(k))))};both=pf(both);any=pf(any)}
   return (both[0]||(!mat?any[0]:any.find(x=>!MATS.some(m=>m[1].some(k=>x.n.includes(k))))||null)||{}).w||null;
 }
+MATS0.push(['Кобальт-хром',['кобальт','cocr','co-cr','кх ','к/х','хром']],['Титан',['титан','ti ']]);
+const MATS=[];function rebuildMATS(){MATS.length=0;MATS0.forEach(m=>MATS.push(m));(D.cmats||[]).forEach(n=>{if(!MATS.some(m=>m[0].toLowerCase()===n.toLowerCase()))MATS.push([n,[n.toLowerCase()]])})}
+rebuildMATS();
 const ABM=[['Титан',['титан','ti ']],['Цирконій',['циркон']]];
 const ABS={'Титан':'Ti','Цирконій':'Zr'};
 const PLAT=[['Ti-base',['ti-base','ti base','tibase','тібейс','ті-бейс','тибейс']],['Multi-Unit',['multi','мульти','мульті']]];
 const PLS={'Ti-base':'TiB','Multi-Unit':'MU'};
 const platOf=(o,n)=>(o.plat&&o.plat[n])||'Ti-base';
 function cleanAbut(o){if(o.abut)Object.keys(o.abut).forEach(n=>{if(o.teeth[n]!=='implant')delete o.abut[n]});if(o.plat)Object.keys(o.plat).forEach(n=>{if(o.teeth[n]!=='implant')delete o.plat[n]})}
-const MAB={'Цирконій':'Zr','E.max':'E','Метал-кераміка':'МК','PMMA':'PM','PEEK':'PK'};
+const MAB0={'Цирконій':'Zr','E.max':'E','Метал-кераміка':'МК','PMMA':'PM','PEEK':'PK','Кобальт-хром':'CoCr','Титан':'Ti'};
+const MAB=new Proxy(MAB0,{get:(o,k)=>o[k]||(typeof k==='string'&&k?k.slice(0,2):undefined)});
 const tmatOf=(o,n)=>(o.tmat&&o.tmat[n])||o.mat||'';
 function trange(r){const q=new Set(r.map(n=>Math.floor(+n/10)));const a=q.size===1?[...r].map(Number).sort((x,y)=>x-y):r.map(Number);return a[0]+'–'+a[a.length-1]}
 function orderGroups(o){
@@ -1268,6 +1279,7 @@ function syncOrder(){
     if(isJ(g.type)){const j=[...new Set(g.teeth.map(n=>+n<30?'верхня':'нижня'))];it.qty=j.length;it.teeth=j}else{it.qty=g.teeth.length;it.teeth=g.teeth}
     autoTpay(it);(it.extras||[]).forEach(e=>{if(e.unit)e.qty=it.qty});ord.push(it)}
   F.items=[...ord,...F.items.filter(i=>!i.ord)];
+  if(F.remake&&F.rfree)F.items.forEach(i=>{i.price='0';(i.extras||[]).forEach(e=>e.price='0')});
 }
 /* ---------- зубна формула: 4 сегменти, вигляд зверху ---------- */
 function tKind(n){const d=n%10;return d>=6?'m':d>=4?'p':d===3?'c':d===2?'l':'i'}
@@ -1312,6 +1324,12 @@ function toolKeys(){const ks=[...TT.filter(t=>!t.hid).map(t=>t.k),'abut'];const 
 function sheetText2(title,cb){const d=$('#tpick');d.innerHTML=`<div class="tpbox"><div class="tph"><b>${esc(title)}</b></div><div class="grp"><div class="fr"><span>Назва</span><input id="tx2" placeholder="напр. Припасування" autocomplete="off"></div></div><div class="tpf"><button class="btn sm2" data-a="tpclose">Скасувати</button><button class="btn sm2 pri" data-a="tx2ok">Додати</button></div></div>`;d.hidden=false;TX2=cb;setTimeout(()=>{const i=$('#tx2');i&&i.focus()},200)}
 let TX2=null;
 function dueSync(){const b=$('#duec');if(!b)return;let hit=false;b.querySelectorAll('button[data-v]').forEach(x=>{const on=!!F.due&&x.dataset.v===F.due;x.classList.toggle('on',on);if(on)hit=true});const l=b.querySelector('.datechip'),own=!!F.due&&!hit;l.classList.toggle('on',own);l.querySelector('.dtx').textContent=own?dd(F.due):'Дата…';const i=l.querySelector('input');if(i.value!==(F.due||''))i.value=F.due||''}
+function matPicker(){const tp=$('#tpick');const cm=D.cmats||[];
+  tp.innerHTML=`<div class="tpbox"><div class="q" style="margin:0 0 8px">Свої матеріали</div>
+  ${cm.length?`<div class="list" style="margin:0 0 10px">${cm.map((n,i)=>`<div class="it"><div class="mn"><div class="t1">${esc(n)}</div></div><button class="lnk" style="color:var(--out)" data-a="matdel" data-v="${i}">Видалити</button></div>`).join('')}</div>`:'<p class="xs mu" style="margin:0 0 10px">Поки немає. Додай, наприклад, «Віск» чи «Акрил».</p>'}
+  <input id="matn" placeholder="Назва матеріалу" maxlength="30" style="width:100%">
+  <div class="tpf"><button class="btn sm2" data-a="tpclose">Закрити</button><button class="btn sm2 pri" data-a="matadd">Додати</button></div></div>`;
+  tp.hidden=false;setTimeout(()=>{const i=$('#matn');i&&i.focus()},50)}
 function posPicker(){
   const d=$('#tpick');const draw=q=>{const ws=[...D.works].sort((a,b)=>a.name.localeCompare(b.name,'uk')).filter(w=>!q||w.name.toLowerCase().includes(q.toLowerCase()));
     return ws.map(w=>`<button class="it" data-a="posadd" data-v="${w.id}"><div class="mn"><div class="t1">${esc(w.name)}</div></div><div class="am mu">${w.cur==='EUR'?fmt(num(w.price),'EUR'):fmt(num(w.price))}</div></button>`).join('')||`<div class="empty">${D.works.length?'Нічого не знайдено':'Прайс порожній'}</div>`};
@@ -1339,7 +1357,7 @@ function orderHtml(){
   <div class="card tcard">${toothChart(o.teeth,false,o.tmat,o.abut,o.plat,o.links)}
   <div class="tleg">${TT.filter(t=>used.has(t.k)).map(t=>`<span><i style="background:${t.c}"></i>${esc(t.l)}: ${t.jaw?[...new Set(Object.keys(o.teeth).filter(n=>o.teeth[n]===t.k).map(n=>+n<30?'верхня':'нижня'))].join(', '):Object.values(o.teeth).filter(x=>x===t.k).length}</span>`).join('')||'<span class="mu">Обери тип і натискай на зуби. Капа виділяє всю щелепу. Повторне натискання знімає позначку. Кружечок між зубами — з’єднати / роз’єднати в міст.</span>'}${orderGroups(o).filter(g=>g.key.startsWith('bridge:')||g.type==='abut').map(g=>`<span><i style="background:${g.type==='abut'?'#5856d6':'var(--ink)'}"></i>${g.type==='abut'?'Абатмент '+g.mat+': '+g.teeth.join(', '):g.label}</span>`).join('')}${Object.keys(o.teeth).length?`<button class="lnk xs" style="min-height:0;padding:0;margin-left:auto" data-a="tclear">Очистити</button>`:''}</div></div>
   <div class="q" style="margin-top:12px">Матеріал</div>
-  <div class="cats" style="margin-top:6px">${MATS.map(([m])=>`<button class="${o.mat===m?'on':''}" data-a="omat" data-v="${m}">${m}</button>`).join('')}</div>
+  <div class="cats" style="margin-top:6px">${MATS.map(([m])=>`<button class="${o.mat===m?'on':''}" data-a="omat" data-v="${esc(m)}">${esc(m)}</button>`).join('')}<button class="tadd" style="border:1.5px dashed var(--chev);background:none;color:var(--pr)" data-a="matman">+ Свій</button></div>
   <p class="xs mu" style="margin:6px 4px 0">Новим зубам ставиться вибраний матеріал. Щоб змінити матеріал зуба, вибери матеріал і натисни на зуб тим самим типом.${Object.keys(o.teeth).length&&o.mat?` <button class="lnk xs" style="min-height:0;padding:0" data-a="tmatall">Поставити ${esc(o.mat)} на всі</button>`:''}</p>
   <div class="grp"><div class="fr"><span>Колір</span><select data-f="oshade" data-r="1"><option value="">Не вказано</option>${opts(SHADES.map(x=>[x,x]),o.shade)}</select></div></div>`;
 }
@@ -1349,6 +1367,11 @@ const blankItem=()=>({w:'',name:'',qty:1,price:'',tech:'',tpay:''});
 function sheetCase(p={}){
   const c=p.id?byId(D.cases,p.id):null;
   F=c?JSON.parse(JSON.stringify(c)):{id:null,no:D.nextNo,doc:p.doc||'',pat:'',date:today(),due:'',done:'',items:[],note:''};
+  if(p.remake){const o=byId(D.cases,p.remake);if(o){const cp=JSON.parse(JSON.stringify(o));
+    F.doc=cp.doc;F.pat=cp.pat;F.order=cp.order||{teeth:{},mat:'',shade:''};F.items=cp.items.map(i=>({...i,price:'0',tech:'',tpay:'',extras:(i.extras||[]).map(e=>({...e,price:'0'}))}));
+    F.remake={of:o.id,why:''};F.rfree=true;F.due='';F.note=''}}
+  if(F.remake)F.rwhy=F.remake.why||'';
+  if(F.remake&&F.rfree==null)F.rfree=F.items.every(i=>!num(i.price));
   F.newdoc='';F.isDone=!!F.done;F.order=F.order||{teeth:{},mat:'',shade:''};F.tool=F.tool||'';F.draw=drawCase;openSheet(drawCase());
 }
 function itemTotal(i){return num(i.qty)*num(i.price)+(i.extras||[]).reduce((s,e)=>s+num(e.qty)*num(e.price),0)}
@@ -1360,7 +1383,9 @@ function drawCase(){
   const dueOpts=[[1,'Завтра'],[3,'3 дні'],[7,'Тиждень'],[14,'2 тижні']];
   const plus=n=>{const d=new Date(today());d.setDate(d.getDate()+n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
   const cnt={};F.items.forEach(i=>{if(i.w&&!i.ord)cnt[i.w]=(cnt[i.w]||0)+num(i.qty)});
-  return`${shh(F.id?'Кейс №'+F.no:'Новий кейс','savecase')}
+  const ro=F.remake&&byId(D.cases,F.remake.of);
+  return`${shh(F.id?'Кейс №'+F.no:F.remake?'Переробка':'Новий кейс','savecase')}
+  ${F.remake?`<div class="grp rmk"><div class="fr"><span>↻ Переробка${ro?' кейса №'+ro.no:''}</span></div><div class="fr"><span>Причина</span><input data-f="rwhy" value="${esc(F.rwhy||'')}" placeholder="напр. не сів, колір, скол"></div><div class="fr"><span>Безкоштовно для лікаря</span><button class="tgl ${F.rfree?'on':''}" data-a="rfree" aria-label="Безкоштовно"></button></div></div>`:''}
   <div class="q">Лікар</div>
   <div class="cats">${docs.map(d=>`<button class="${F.doc===d.id?'on':''}" data-a="cdoc" data-v="${d.id}" ${d.color?`style="--dc:${d.color}"`:''}>${d.color?'<i class="ddot"></i>':''}${esc(d.name)}</button>`).join('')}<button class="${F.doc==='__new'?'on':''}" data-a="cdoc" data-v="__new">+ Новий</button></div>
   ${F.doc==='__new'?`<div class="grp"><div class="fr"><span>ПІБ</span><input data-f="newdoc" value="${esc(F.newdoc)}" placeholder="Петренко О. В."></div></div>`:''}
@@ -1407,7 +1432,7 @@ function saveCase(){
   if(!doc)return toast('Обери лікаря');
   const items=F.items.filter(i=>(i.name||'').trim()||num(i.price)>0).map(i=>({...(i.ord?{ord:i.ord,teeth:i.teeth,mat:i.mat||''}:{}),w:i.w||'',name:(i.name||'').trim()||'Робота',qty:num(i.qty)||1,price:r2(num(i.price)),tech:i.tech||'',tpay:i.tech?r2(num(i.tpay)):0,...((i.extras||[]).filter(e=>(e.name||'').trim()).length?{extras:i.extras.filter(e=>(e.name||'').trim()).map(e=>({name:e.name.trim(),qty:num(e.qty)||1,price:r2(num(e.price)),...(e.unit?{unit:true}:{})}))}:{})}));
   if(!items.length)return toast('Обери роботу');
-  const c={id:F.id||uid(),no:F.no,doc,pat:(F.pat||'').trim(),date:F.date||today(),due:F.due||'',done:F.isDone?(F.done||today()):'',items,note:(F.note||'').trim(),...(Object.keys(F.order.teeth).length||F.order.mat||F.order.shade?{order:{teeth:{...F.order.teeth},links:{...(F.order.links||{})},tmat:{...(F.order.tmat||{})},abut:{...(F.order.abut||{})},plat:{...(F.order.plat||{})},mat:F.order.mat,shade:F.order.shade}}:{}),...(F.tw&&Object.keys(F.tw).length?{tw:JSON.parse(JSON.stringify(F.tw))}:{})};
+  const c={id:F.id||uid(),no:F.no,doc,pat:(F.pat||'').trim(),date:F.date||today(),due:F.due||'',done:F.isDone?(F.done||today()):'',items,note:(F.note||'').trim(),...(Object.keys(F.order.teeth).length||F.order.mat||F.order.shade?{order:{teeth:{...F.order.teeth},links:{...(F.order.links||{})},tmat:{...(F.order.tmat||{})},abut:{...(F.order.abut||{})},plat:{...(F.order.plat||{})},mat:F.order.mat,shade:F.order.shade}}:{}),...(F.tw&&Object.keys(F.tw).length?{tw:JSON.parse(JSON.stringify(F.tw))}:{}),...(F.remake?{remake:{of:F.remake.of,why:(F.rwhy||'').trim()}}:{})};
   const i=D.cases.findIndex(x=>x.id===c.id);
   if(i>=0)D.cases[i]=c;else{D.cases.push(c);D.nextNo=Math.max(D.nextNo,c.no+1)}
   save();closeSheet();
@@ -1534,7 +1559,7 @@ $('#imp').addEventListener('change',async e=>{
   let o;try{o=JSON.parse(await f.text())}catch(_){return toast('Це не файл копії')}
   if(!o||!Array.isArray(o.cases)||!Array.isArray(o.ops))return toast('Це не файл копії');
   if(!await ask(`Замінити всі дані копією? У файлі: ${o.cases.length} кейсів, ${o.ops.length} операцій.`,'Відновити',true))return;
-  delete o.app;D=Object.assign(DEF(),o);save();rebuildTT();S.stack=[];S.tab='home';render(true);toast('Дані відновлено');
+  delete o.app;D=Object.assign(DEF(),o);save();rebuildTT();rebuildMATS();S.stack=[];S.tab='home';render(true);toast('Дані відновлено');
 });
 
 /* ---------- свайп вправо — назад ---------- */
@@ -1613,6 +1638,10 @@ const A={
   qty:d=>{const i=F.items[+d.i];if(!i)return;const q=num(i.qty)+(+d.d);if(q<1)F.items.splice(+d.i,1);else{i.qty=q;autoTpay(i);(i.extras||[]).forEach(e=>{if(e.unit)e.qty=q})}redraw()},
   cdoc:d=>{F.doc=d.v;redraw()},
   posopen:()=>posPicker(),
+  matman:()=>matPicker(),
+  matadd:()=>{const n=($('#matn').value||'').trim();if(!n)return toast('Введи назву');if(MATS.some(m=>m[0].toLowerCase()===n.toLowerCase()))return toast('Такий матеріал уже є');D.cmats=[...(D.cmats||[]),n];save();rebuildMATS();if(F&&F.order)F.order.mat=n;$('#tpick').hidden=true;redraw();toast('Матеріал додано')},
+  matdel:async d=>{const n=(D.cmats||[])[+d.v];if(n==null)return;const k=D.cases.filter(c=>c.order&&(c.order.mat===n||Object.values(c.order.tmat||{}).includes(n))).length;
+    if(!await ask(`Видалити матеріал «${n}»?`+(k?` У ${k} кейс(ах) він залишиться як є.`:''),'Видалити',true))return;D.cmats.splice(+d.v,1);save();rebuildMATS();if(F&&F.order&&F.order.mat===n)F.order.mat='';matPicker();redraw()},
   posadd:d=>{$('#tpick').hidden=true;A.cadd({v:d.v});toast(d.v?'Додано':'Введи назву й ціну');setTimeout(()=>{const l=document.querySelectorAll('#sh .swp');const el=l[l.length-1];el&&el.scrollIntoView({behavior:'smooth',block:'center'})},50)},
   delwork2:async d=>{const w=byId(D.works,d.id);if(!w)return;if(!await ask(`Видалити «${w.name}» з прайсу? У створених кейсах нічого не зміниться.`,'Видалити',true))return;D.works=D.works.filter(x=>x.id!==d.id);D.cases.forEach(c=>c.items.forEach(i=>{if(i.w===d.id)i.w=''}));save();render();toast('Видалено з прайсу')},
   wcur:d=>{F.cur=d.v;redraw()},
@@ -1670,6 +1699,8 @@ const A={
   editop:d=>sheetOp({id:d.id}),
   newcase:d=>sheetCase({doc:d.doc||''}),
   editcase:d=>sheetCase({id:d.id}),
+  remake:d=>sheetCase({remake:d.id}),
+  rfree:()=>{F.rfree=!F.rfree;if(!F.rfree)F.items.forEach(i=>{const w=i.w&&byId(D.works,i.w);i.price=w?String(wPrice(w)):''});syncOrder();redraw()},
   paycase:d=>{const R=calc(),x=R.C[d.id];sheetOp({type:'in',case:d.id,amount:Math.max(0,x.rem)})},
   expcase:d=>sheetOp({type:'out',case:d.id}),
   paydoc:d=>sheetOp({type:'in',doc:d.id,cat:PAY,amount:Math.max(0,calc().docs[d.id].debt)}),
